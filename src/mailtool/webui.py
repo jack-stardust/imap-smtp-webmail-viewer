@@ -26,7 +26,7 @@ INDEX_HTML = r"""
     header h1 { margin: 0; font-size: 17px; }
     header .hint { color: #cbd5e1; font-size: 12px; }
     main { display: grid; grid-template-columns: 290px 390px minmax(420px, 1fr); height: calc(100vh - 56px); }
-    aside, section { min-height: 0; overflow: hidden; border-right: 1px solid #d8dee9; background: #fff; }
+    aside, section { min-height: 0; overflow: hidden; border-right: 1px solid #d8dee9; background: #fff; display: flex; flex-direction: column; }
     .pane-header { padding: 12px; border-bottom: 1px solid #e5e7eb; background: #f8fafc; }
     .pane-header h2 { margin: 0 0 8px; font-size: 14px; }
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -38,7 +38,7 @@ INDEX_HTML = r"""
     input.search { width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; }
     input[type="file"] { display: none; }
     textarea { width: 100%; min-height: 92px; resize: vertical; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
-    .list { height: calc(100% - 130px); overflow: auto; }
+    .list { flex: 1; min-height: 0; overflow: auto; padding-bottom: 16px; }
     .account, .mail { padding: 11px 12px; border-bottom: 1px solid #eef2f7; cursor: pointer; }
     .account:hover, .mail:hover { background: #f8fafc; }
     .active { background: #eff6ff !important; }
