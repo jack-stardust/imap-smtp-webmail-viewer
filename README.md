@@ -11,7 +11,7 @@ A local-first Python mail viewer for IMAP/SMTP accounts. It provides a browser-b
 ### Features
 
 - Local WebUI at `http://127.0.0.1:8765/`
-- Batch account import from a text file
+- Batch account import from one or more TXT/CSV files
 - Local account backup under `local_data/accounts.json`
 - Email keyword search for large account lists
 - Multi-account mailbox switching
@@ -133,7 +133,7 @@ MIT License. See [LICENSE](LICENSE).
 ### 功能特性
 
 - 本地 WebUI：`http://127.0.0.1:8765/`
-- 批量导入账号文件
+- 批量导入一个或多个 TXT/CSV 账号文件
 - 账号自动备份到 `local_data/accounts.json`
 - 大量账号时支持邮箱关键词搜索
 - 多邮箱切换查看

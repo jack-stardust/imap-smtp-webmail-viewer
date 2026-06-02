@@ -69,7 +69,7 @@ INDEX_HTML = r"""
     <div class="pane-header">
       <h2>1. 导入邮箱</h2>
       <div class="row">
-        <label class="file">选择账号文件<input id="fileInput" type="file" accept=".txt,.csv"></label>
+        <label class="file">批量选择 TXT 文件<input id="fileInput" type="file" accept=".txt,.csv" multiple></label>
         <button id="clearAccounts" class="danger">清空</button>
       </div>
       <p class="meta">每行：邮箱----密码----client_id----令牌 或 邮箱----x----client_id----令牌</p>
@@ -205,8 +205,20 @@ function updateTimer() {
 }
 
 $('fileInput').onchange = async e => {
-  const file = e.target.files[0]; if (!file) return;
-  try { await importText(await file.text()); } catch (err) { setStatus('accountStatus', err.message, 'error'); }
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  try {
+    const chunks = [];
+    for (const file of files) {
+      chunks.push(await file.text());
+    }
+    await importText(chunks.join('\n'));
+    setStatus('accountStatus', `已从 ${files.length} 个文件导入账号`, 'ok');
+  } catch (err) {
+    setStatus('accountStatus', err.message, 'error');
+  } finally {
+    e.target.value = '';
+  }
 };
 $('importText').onclick = () => importText($('accountText').value).catch(e => setStatus('accountStatus', e.message, 'error'));
 $('accountSearch').oninput = () => loadAccounts().catch(e => setStatus('accountStatus', e.message, 'error'));

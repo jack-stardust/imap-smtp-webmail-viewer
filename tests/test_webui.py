@@ -9,7 +9,12 @@ from mailtool.webui import WebMailHandler, WebMailState, attachment_payload, mes
 
 class WebUiTests(unittest.TestCase):
     def setUp(self):
-        WebMailHandler.state = WebMailState()
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.storage_path = Path(self.tempdir.name) / "accounts.json"
+        WebMailHandler.state = WebMailState(storage_path=self.storage_path)
+
+    def tearDown(self):
+        self.tempdir.cleanup()
 
     def test_import_accounts_from_text(self):
         accounts = WebMailHandler.state.import_accounts(
@@ -21,6 +26,18 @@ class WebUiTests(unittest.TestCase):
         self.assertEqual(accounts[0]["email"], "user1@example.com")
         self.assertEqual(accounts[1]["auth_mode"], "oauth2")
         self.assertEqual(len(WebMailHandler.state.list_accounts()), 2)
+
+    def test_import_accounts_from_combined_file_text(self):
+        accounts = WebMailHandler.state.import_accounts(
+            "alpha@example.com----password\n"
+            "beta@example.com----x----client-id----refresh-token\n"
+            "gamma@example.com----password----client-id----refresh-token\n"
+        )
+
+        self.assertEqual(len(accounts), 3)
+        self.assertEqual(accounts[0]["email"], "alpha@example.com")
+        self.assertEqual(accounts[1]["email"], "beta@example.com")
+        self.assertEqual(accounts[2]["email"], "gamma@example.com")
 
     def test_accounts_persist_to_local_storage(self):
         with tempfile.TemporaryDirectory() as tmpdir:
