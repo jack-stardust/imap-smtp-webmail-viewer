@@ -1,0 +1,9 @@
+# One account per line. Copy this file to accounts.txt and fill in your own credentials.
+# Password auth:
+user@example.com----password
+
+# OAuth2 refresh-token auth:
+user@example.com----x----client_id----refresh_token
+
+# Interactive/WebUI OAuth2 format with password kept for compatibility:
+user@example.com----password----client_id----refresh_token
