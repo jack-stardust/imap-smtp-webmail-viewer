@@ -14,6 +14,10 @@ A local-first Python mail viewer for IMAP/SMTP accounts. It provides a browser-b
 - Batch account import from one or more TXT/CSV files
 - Local account backup under `local_data/accounts.json`
 - Email keyword search for large account lists
+- Controlled full-account refresh with risk assessment, pause, resume, and stop controls
+- OpenAI/ChatGPT keyword scanning for account classification
+- Checkbox selection, select-visible, and bulk account marking
+- Persistent local scan index under `local_data/mail_index.json`
 - Multi-account mailbox switching
 - Manual refresh and configurable auto refresh
 - HTML email preview in the browser
@@ -118,6 +122,7 @@ python -m unittest discover -s tests -v
 - Do not expose it directly to the public Internet.
 - Do not commit real account files, refresh tokens, downloaded emails, or attachments.
 - `local_data/accounts.json` stores imported account credentials locally and is ignored by `.gitignore`.
+- `local_data/mail_index.json`, `local_data/account_marks.json`, and `local_data/settings.json` store scan results, manual marks, and keyword settings locally.
 - HTML emails may load remote images from the original sender when viewed in the browser.
 
 ### License
@@ -136,6 +141,10 @@ MIT License. See [LICENSE](LICENSE).
 - 批量导入一个或多个 TXT/CSV 账号文件
 - 账号自动备份到 `local_data/accounts.json`
 - 大量账号时支持邮箱关键词搜索
+- 受控全量刷新，支持风险评估、暂停、继续和停止
+- OpenAI/ChatGPT 关键词扫描，用于账号分类
+- 勾选、全选当前筛选结果和批量标注账号
+- 扫描索引持久化到 `local_data/mail_index.json`
 - 多邮箱切换查看
 - 手动刷新和可配置自动刷新
 - 浏览器内直接预览 HTML 邮件
@@ -236,6 +245,7 @@ python -m unittest discover -s tests -v
 - 不要直接暴露到公网。
 - 不要提交真实账号、refresh token、下载的邮件或附件。
 - `local_data/accounts.json` 会保存导入的账号凭据，已被 `.gitignore` 忽略。
+- `local_data/mail_index.json`、`local_data/account_marks.json` 和 `local_data/settings.json` 会保存扫描结果、人工标注和关键词设置。
 - 浏览器查看 HTML 邮件时，邮件中的远程图片可能会向原始发件方加载。
 
 ### 许可证
