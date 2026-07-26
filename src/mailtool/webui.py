@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional
 from urllib.parse import parse_qs, urlparse
 
 from .accounts import AccountConfig, parse_account_line
+from .fetcher import apply_resolved_mode, fetch_latest
 from .imap_client import Attachment, ImapMailClient, ParsedEmail
 
 DEFAULT_STORAGE_PATH = Path("local_data") / "accounts.json"
@@ -570,14 +571,20 @@ class WebMailState:
 
     def refresh_messages(self, account_id: int, limit: int, keywords: Optional[List[str]] = None) -> List[ParsedEmail]:
         account = self.get_account(account_id)
-        messages = ImapMailClient(account).fetch_latest(limit=limit)
+        messages, resolved_mode = fetch_latest(account, limit=limit)
+        if resolved_mode != (account.access_mode or "auto"):
+            with self.lock:
+                self.accounts[account_id] = apply_resolved_mode(account, resolved_mode)
+                account = self.accounts[account_id]
+                self.save_accounts()
         hits = scan_messages_for_keywords(messages, keywords or self.settings.get("keywords"))
         with self.lock:
             self.messages[account_id] = messages
-            self.status[account_id] = "last refresh ok"
+            self.status[account_id] = f"last refresh ok via {resolved_mode}"
             self.index[account.email_address] = {
                 "last_refresh": now_iso(),
                 "status": "ok",
+                "access_mode": resolved_mode,
                 "messages_checked": len(messages),
                 "keyword_hits": hits,
             }

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from .accounts import AccountConfig
-from .oauth2 import get_microsoft_access_token
+from .oauth2 import SCOPE_IMAP, get_microsoft_access_token
 
 
 @dataclass(frozen=True)
@@ -157,21 +157,30 @@ class ImapMailClient:
             return client
 
         if self.account.auth_mode == "oauth2":
-            token = get_microsoft_access_token(self.account)
+            token = get_microsoft_access_token(self.account, scope=self.account.scope or SCOPE_IMAP)
             auth_string = build_xoauth2_string(self.account.email_address, token)
             client.authenticate("XOAUTH2", lambda _challenge: auth_string.encode("utf-8"))
             return client
 
         raise ValueError(f"unsupported auth mode: {self.account.auth_mode}")
 
-    def fetch_latest(self, mailbox: str = "INBOX", limit: int = 10, criteria: str = "ALL") -> List[ParsedEmail]:
+    def fetch_latest(
+        self,
+        mailbox: str = "INBOX",
+        limit: int = 10,
+        criteria: str = "ALL",
+        recipient: Optional[str] = None,
+    ) -> List[ParsedEmail]:
         client = self._connect()
         try:
             status, _ = client.select(mailbox, readonly=True)
             if status != "OK":
                 raise RuntimeError(f"failed to select mailbox: {mailbox}")
 
-            status, data = client.search(None, criteria)
+            if recipient:
+                status, data = client.search(None, "TO", recipient)
+            else:
+                status, data = client.search(None, criteria)
             if status != "OK" or not data or not data[0]:
                 return []
 

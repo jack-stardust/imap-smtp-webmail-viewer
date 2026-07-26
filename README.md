@@ -61,6 +61,26 @@ Compatibility format:
 user@example.com----password----client_id----refresh_token
 ```
 
+Microsoft sub-mailbox format (token before client_id; both orders are auto-detected by UUID):
+
+```text
+user@example.com----x----refresh_token----client_id
+user@example.com----password----refresh_token----client_id
+```
+
+### IMAP and Microsoft Graph
+
+When exchanging the refresh token for an access token, the requested scope selects the mail access path:
+
+- `https://outlook.office.com/.default` - IMAP/POP3 via `outlook.office365.com:993` (XOAUTH2)
+- `https://graph.microsoft.com/.default` - Microsoft Graph REST API (`/me/messages`)
+
+The fetcher auto-detects the working path: it tries IMAP first, then falls back to Graph for accounts that are Graph-only (for example Microsoft shared/sub-mailboxes). The resolved access mode is persisted per account.
+
+### Shared mailbox recipient filtering
+
+For Microsoft sub-mailboxes that share one receiving system, the raw inbox contains mail for many sub-addresses. By default each account only fetches messages addressed to its own email (IMAP `SEARCH TO` / Graph `to:` search). Use `fetch-test --all` to inspect the unfiltered shared inbox.
+
 > Do not commit real account files. `accounts.txt`, `test.txt`, mailbox caches, and generated mail output are ignored by `.gitignore`.
 
 ### Start the WebUI on Windows
@@ -183,6 +203,26 @@ user@example.com----x----client_id----refresh_token
 ```text
 user@example.com----password----client_id----refresh_token
 ```
+
+微软子邮箱格式（令牌在前、client_id 在后；两种顺序均通过 UUID 自动识别）：
+
+```text
+user@example.com----x----refresh_token----client_id
+user@example.com----password----refresh_token----client_id
+```
+
+### IMAP 与 Microsoft Graph
+
+换取访问令牌时，请求的 scope 决定取件方式：
+
+- `https://outlook.office.com/.default` - 通过 `outlook.office365.com:993` 的 IMAP/POP3（XOAUTH2）
+- `https://graph.microsoft.com/.default` - Microsoft Graph REST API（`/me/messages`）
+
+取件器会自动探测可用方式：先试 IMAP，失败则回退 Graph（适用于只能用 Graph 的微软共享/子邮箱）。探测到的取件方式会按账号持久化。
+
+### 共享收件箱按收件人过滤
+
+对于共用同一收件系统的微软子邮箱，原始收件箱里混有多个子地址的邮件。默认每个账号只取发给自己的邮件（IMAP `SEARCH TO` / Graph `to:` 搜索）。可用 `fetch-test --all` 查看未过滤的共享收件箱。
 
 > 不要提交真实账号文件。`.gitignore` 已忽略 `accounts.txt`、`test.txt`、邮件缓存和导出的邮件内容。
 

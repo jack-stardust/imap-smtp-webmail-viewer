@@ -3,6 +3,7 @@ import unittest
 from email.message import EmailMessage
 from pathlib import Path
 
+from mailtool.graph_client import parse_graph_message
 from mailtool.imap_client import parse_email_message, save_parsed_email
 
 
@@ -58,6 +59,31 @@ class EmailParsingTests(unittest.TestCase):
             self.assertEqual((output_dir / "attachments" / "a.txt").read_bytes(), b"abc")
             self.assertIn("HTML body", (output_dir / "message.html").read_text(encoding="utf-8"))
             self.assertIn("Text body", (output_dir / "message.txt").read_text(encoding="utf-8"))
+
+    def test_parse_graph_message_maps_fields_and_attachments(self):
+        item = {
+            "id": "AAMkAGIAAA=",
+            "subject": "Your temporary ChatGPT verification code",
+            "from": {"emailAddress": {"name": "ChatGPT", "address": "noreply@tm.openai.com"}},
+            "receivedDateTime": "2026-07-26T08:54:22Z",
+            "toRecipients": [{"emailAddress": {"address": "RaymondNguyen14746JU@outlook.com"}}],
+            "body": {"contentType": "html", "content": "<p>Your code is 123456</p>"},
+            "bodyPreview": "Your code is 123456",
+            "hasAttachments": True,
+        }
+        attachments_raw = [
+            {"name": "logo.png", "contentType": "image/png", "contentBytes": "iVBORw0KGgo="},
+        ]
+
+        parsed = parse_graph_message(item, attachments_raw)
+
+        self.assertEqual(parsed.subject, "Your temporary ChatGPT verification code")
+        self.assertEqual(parsed.from_address, "ChatGPT <noreply@tm.openai.com>")
+        self.assertEqual(parsed.to_addresses, "RaymondNguyen14746JU@outlook.com")
+        self.assertEqual(parsed.date, "2026-07-26T08:54:22Z")
+        self.assertIn("Your code is 123456", parsed.html_body)
+        self.assertEqual(parsed.attachments[0].filename, "logo.png")
+        self.assertEqual(parsed.attachments[0].content[:4], b"\x89PNG")
 
 
 if __name__ == "__main__":

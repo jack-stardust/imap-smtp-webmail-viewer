@@ -1,10 +1,15 @@
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional, Union
 
 OUTLOOK_IMAP_HOST = "outlook.office365.com"
 OUTLOOK_SMTP_HOST = "smtp.office365.com"
 ACCOUNT_DELIMITER = "----x----"
+
+UUID_RE = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
 
 
 @dataclass(frozen=True)
@@ -18,6 +23,8 @@ class AccountConfig:
     imap_port: int = 993
     smtp_host: str = OUTLOOK_SMTP_HOST
     smtp_port: int = 587
+    access_mode: str = "auto"
+    scope: Optional[str] = None
 
     def secret_preview(self) -> str:
         secret = self.refresh_token or self.password or ""
@@ -32,9 +39,27 @@ class AccountConfig:
             "AccountConfig("
             f"email_address={self.email_address!r}, "
             f"auth_mode={self.auth_mode!r}, "
+            f"access_mode={self.access_mode!r}, "
             f"imap_host={self.imap_host!r}, "
             f"smtp_host={self.smtp_host!r})"
         )
+
+
+def _identify_client_and_token(a: str, b: str) -> "tuple[str, str]":
+    """Return (client_id, refresh_token) regardless of the field order.
+
+    Microsoft client_id values are UUIDs; refresh tokens are long strings.
+    When neither matches a UUID we fall back to the shorter value being the client_id.
+    """
+    a_uuid = bool(UUID_RE.match(a.strip()))
+    b_uuid = bool(UUID_RE.match(b.strip()))
+    if a_uuid and not b_uuid:
+        return a, b
+    if b_uuid and not a_uuid:
+        return b, a
+    if len(a) <= len(b):
+        return a, b
+    return b, a
 
 
 def parse_account_line(line: str) -> AccountConfig:
@@ -50,7 +75,8 @@ def parse_account_line(line: str) -> AccountConfig:
         if "----" not in secret:
             return AccountConfig(email_address=email_address, auth_mode="password", password=secret)
 
-        client_id, refresh_token = secret.split("----", 1)
+        first, second = secret.split("----", 1)
+        client_id, refresh_token = _identify_client_and_token(first, second)
         if not client_id or not refresh_token:
             raise ValueError("oauth2 account line must include client_id and refresh_token")
         return AccountConfig(
@@ -58,6 +84,7 @@ def parse_account_line(line: str) -> AccountConfig:
             auth_mode="oauth2",
             client_id=client_id,
             refresh_token=refresh_token,
+            access_mode="auto",
         )
 
     parts = stripped.split("----")
@@ -68,7 +95,8 @@ def parse_account_line(line: str) -> AccountConfig:
         return AccountConfig(email_address=email_address, auth_mode="password", password=password)
 
     if len(parts) == 4:
-        email_address, password, client_id, refresh_token = parts
+        email_address, password, third, fourth = parts
+        client_id, refresh_token = _identify_client_and_token(third, fourth)
         if not email_address or not client_id or not refresh_token:
             raise ValueError("oauth2 account line must include email, client_id, and refresh_token")
         return AccountConfig(
@@ -77,12 +105,13 @@ def parse_account_line(line: str) -> AccountConfig:
             password=password or None,
             client_id=client_id,
             refresh_token=refresh_token,
+            access_mode="auto",
         )
 
     raise ValueError(
         "unsupported account format; expected email----password, "
-        "email----client_id----refresh_token, email----x----password, "
-        "or email----password----client_id----refresh_token"
+        "email----client_id----refresh_token, email----token----client_id, "
+        "email----x----password, or email----x----token----client_id"
     )
 
 
