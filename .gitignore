@@ -17,6 +17,7 @@ env/
 
 # Secrets and local mailbox data
 test.txt
+test_*.txt
 accounts.txt
 *.accounts.txt
 mail_output/
