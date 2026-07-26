@@ -33,6 +33,30 @@ class AccountParserTests(unittest.TestCase):
         self.assertEqual(account.auth_mode, "password")
         self.assertEqual(account.password, "password")
 
+    def test_parse_swapped_token_client_id_order(self):
+        # test_2.txt style: email----x----refresh_token----client_id
+        account = parse_account_line(
+            "RaymondNguyen14746JU@outlook.com----x----"
+            "M.C525_BL2.0.U.MsaArtifacts.fake-token$----"
+            "9e5f94bc-e8a4-4e73-b8be-63364c29d753"
+        )
+        self.assertEqual(account.email_address, "RaymondNguyen14746JU@outlook.com")
+        self.assertEqual(account.auth_mode, "oauth2")
+        self.assertEqual(account.client_id, "9e5f94bc-e8a4-4e73-b8be-63364c29d753")
+        self.assertEqual(account.refresh_token, "M.C525_BL2.0.U.MsaArtifacts.fake-token$")
+        self.assertEqual(account.access_mode, "auto")
+
+    def test_parse_bat_swapped_token_client_id_order(self):
+        # 4-part without x delimiter, token before client_id
+        account = parse_account_line(
+            "RaymondNguyen14746JU@outlook.com----password----"
+            "M.C525_BL2.0.U.MsaArtifacts.fake-token$----"
+            "9e5f94bc-e8a4-4e73-b8be-63364c29d753"
+        )
+        self.assertEqual(account.client_id, "9e5f94bc-e8a4-4e73-b8be-63364c29d753")
+        self.assertEqual(account.refresh_token, "M.C525_BL2.0.U.MsaArtifacts.fake-token$")
+        self.assertEqual(account.password, "password")
+
     def test_load_accounts_from_file(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             path = Path(tmpdir) / "accounts.txt"

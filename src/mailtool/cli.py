@@ -3,7 +3,8 @@ import json
 from pathlib import Path
 
 from .accounts import load_accounts
-from .imap_client import ImapMailClient, save_parsed_email
+from .fetcher import apply_resolved_mode, fetch_latest
+from .imap_client import save_parsed_email
 from .smtp_client import SmtpMailClient
 
 
@@ -36,7 +37,7 @@ def cmd_parse_test(args):
 
 def cmd_receive(args):
     account = _account(args.accounts, args.account_index)
-    messages = ImapMailClient(account).fetch_latest(limit=args.limit, criteria=args.criteria)
+    messages, resolved_mode = fetch_latest(account, limit=args.limit)
     saved_dirs = []
     if args.output_dir:
         args.output_dir.mkdir(parents=True, exist_ok=True)
@@ -61,6 +62,34 @@ def cmd_receive(args):
             indent=2,
         )
     )
+    print(f"resolved_mode: {resolved_mode}")
+
+
+def cmd_fetch_test(args):
+    account = _account(args.accounts, args.account_index)
+    recipient = None if args.all else (args.to or "__own__")
+    messages, resolved_mode = fetch_latest(account, limit=args.limit, prefer=args.mode, recipient=recipient)
+    print(f"resolved_mode: {resolved_mode}")
+    print(f"email: {account.email_address}")
+    filter_desc = "all (shared inbox)" if args.all else (args.to or account.email_address)
+    print(f"filtered_to: {filter_desc}")
+    print(f"count: {len(messages)}")
+    print(
+        json.dumps(
+            [
+                {
+                    "subject": message.subject,
+                    "from": message.from_address,
+                    "date": message.date,
+                    "to": message.to_addresses,
+                    "attachments": [attachment.filename for attachment in message.attachments],
+                }
+                for message in messages
+            ],
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
 
 
 def cmd_send(args):
@@ -78,12 +107,18 @@ def build_parser():
     parse_test = subparsers.add_parser("parse-test", help="parse account file without network access")
     parse_test.set_defaults(func=cmd_parse_test)
 
-    receive = subparsers.add_parser("receive", help="fetch and parse latest IMAP messages")
+    receive = subparsers.add_parser("receive", help="fetch and parse latest messages (IMAP or Graph)")
     receive.add_argument("--limit", type=int, default=10)
-    receive.add_argument("--criteria", default="ALL")
     receive.add_argument("--body-chars", type=int, default=500)
     receive.add_argument("--output-dir", type=Path, help="save full message.html, message.txt, and attachments")
     receive.set_defaults(func=cmd_receive)
+
+    fetch_test = subparsers.add_parser("fetch-test", help="fetch latest messages and report which mode worked")
+    fetch_test.add_argument("--limit", type=int, default=10)
+    fetch_test.add_argument("--mode", default="", choices=["", "auto", "imap", "graph"])
+    fetch_test.add_argument("--to", default="", help="filter by recipient address (default: the account's own email)")
+    fetch_test.add_argument("--all", action="store_true", help="do not filter by recipient (shared inbox)")
+    fetch_test.set_defaults(func=cmd_fetch_test)
 
     send = subparsers.add_parser("send", help="send an SMTP email")
     send.add_argument("--to", nargs="+", required=True)
